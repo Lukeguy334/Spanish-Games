@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Juegos de Clase</title>
+<meta name="claude:search" content="A projector game site for a high school Spanish class, made for Mrs. Silva. The teacher puts it on one screen and students play by raising hands, shouting answers and writing on whiteboards: Pictionary and charades, lightning vocab, a verb conjugation race, a Taboo-style game and teacher-graded writing. Bright papel picado style with a team scoreboard and editable word lists.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Paytone+One&display=swap" rel="stylesheet">
+<style>
+/* Layout: projector stage. Papel picado strip on top, one giant card in the middle,
+   timer + teacher controls beside it, team scoreboard docked along the bottom.
+   Single bright theme on purpose: it is built for a projector in a lit classroom. */
+:root{
+  --paper:#FFF9F0; --card:#FFFFFF; --ink:#1D1838; --ink-2:#5A5275; --line:#E9DCC6; --soft:#F6EEE1;
+  --rosa:#E1306C; --oro:#F4A51C; --turq:#0E9C8F; --azul:#2747B5; --morado:#7A3DAF; --lima:#4A9A2A;
+  --t1:var(--rosa); --t2:var(--turq); --t3:var(--oro); --t4:var(--azul); --t5:var(--morado); --t6:var(--lima);
+  --on:#FFFFFF; --veil:rgba(255,255,255,.28);
+  --display:'Paytone One','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  --body:'Atkinson Hyperlegible','Segoe UI',Verdana,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.45;display:flex;flex-direction:column;min-height:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--azul);outline-offset:3px}
+h1,h2,h3{text-wrap:balance}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* papel picado */
+.picado{display:flex;justify-content:center;gap:8px;height:58px;overflow:hidden;position:relative;flex:0 0 auto}
+.picado::before{content:"";position:absolute;left:0;right:0;top:7px;height:3px;background:var(--ink);opacity:.25}
+.flag{flex:0 0 auto;width:66px;height:50px;margin-top:8px;background:var(--fc);
+  clip-path:polygon(0 0,100% 0,100% 80%,87.5% 100%,75% 80%,62.5% 100%,50% 80%,37.5% 100%,25% 80%,12.5% 100%,0 80%);
+  -webkit-mask:radial-gradient(circle,transparent 3px,#000 3.6px) 3px 4px/13px 13px;
+  mask:radial-gradient(circle,transparent 3px,#000 3.6px) 3px 4px/13px 13px;
+  transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite alternate}
+.flag:nth-child(odd){animation-delay:-1.8s}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:6px 4px}
+.brand{font-family:var(--display);font-size:24px;color:var(--ink);text-decoration:none;letter-spacing:.2px}
+.brand span{color:var(--rosa)}
+.top nav{display:flex;gap:8px;flex-wrap:wrap}
+.navbtn{font-weight:700;font-size:16px;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.navbtn[aria-current="page"]{background:var(--ink);color:var(--paper)}
+
+#app{flex:1 0 auto;width:100%;max-width:1560px;margin:0 auto;padding-block:10px 28px;box-sizing:border-box}
+
+/* home */
+.hero{display:flex;flex-direction:column;gap:6px;padding-block:18px 6px}
+.eyebrow{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--ink-2)}
+.hero h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,7vw,100px);line-height:.95;margin:0}
+.hero h1 em{font-style:normal;color:var(--rosa)}
+.hero p{margin:6px 0 0;max-width:64ch;font-size:20px;color:var(--ink-2)}
+.hero .dedic{font-family:var(--display);font-size:22px;color:var(--rosa);margin-top:10px}
+.tiles{display:grid;grid-template-columns:1fr;gap:22px;margin-top:28px}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:980px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{display:flex;flex-direction:column;gap:8px;background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:22px 22px 20px;box-shadow:7px 7px 0 var(--gc);text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s;min-width:0}
+.tile:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--gc)}
+.tile svg{width:52px;height:52px;color:var(--gc);fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.tile h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.05;margin:4px 0 0}
+.tile .en{font-weight:700;color:var(--ink-2);font-size:16px}
+.tile p{margin:2px 0 0;font-size:17px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.tag{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;background:var(--soft);border-radius:999px;padding:3px 10px}
+
+/* game shell */
+.gbar{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.gbar h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.4vw,44px);margin:0;display:flex;align-items:center;gap:12px;line-height:1.05}
+.gbar .dot{width:20px;height:20px;border-radius:50%;background:var(--gc);border:3px solid var(--ink);flex:0 0 auto}
+.gbar .en{color:var(--ink-2);font-weight:700}
+.back{font-weight:700;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line)}
+.gbar .spacer{flex:1}
+.opts{margin-top:14px;background:var(--card);border:3px dashed var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:14px}
+.opt{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.opt>b{min-width:150px;font-size:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:16px;background:var(--card);user-select:none}
+.pill input{accent-color:var(--ink)}
+.pill:has(input:checked){background:var(--gc);color:var(--gink);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px;margin-top:16px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.cardarea{background:var(--card);border:3px solid var(--ink);border-radius:26px;min-height:min(60vh,580px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;box-shadow:9px 9px 0 var(--gc);min-width:0;box-sizing:border-box}
+.cardarea.dark{background:var(--ink);color:var(--paper)}
+.cardarea.top{justify-content:flex-start;text-align:left;align-items:stretch}
+.big{font-family:var(--display);font-size:clamp(46px,8.2vw,146px);line-height:1.02;overflow-wrap:anywhere;max-width:100%}
+.big.sm{font-size:clamp(36px,5.4vw,92px)}
+.mid{font-size:clamp(24px,3vw,42px);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.sub{font-size:clamp(18px,1.8vw,26px);color:var(--ink-2);margin:0;max-width:40ch}
+.cardarea.dark .sub{color:var(--paper);opacity:.8}
+.label{font-size:clamp(15px,1.4vw,20px);font-weight:700;text-transform:uppercase;letter-spacing:2.5px;color:var(--ink-2)}
+.cardarea.dark .label{color:var(--oro)}
+.ans{color:var(--gc)}
+.blank{display:inline-block;min-width:3.2em;border-bottom:.08em solid var(--ink);height:.8em;vertical-align:baseline}
+.badge{display:inline-block;font-weight:700;font-size:clamp(16px,1.6vw,22px);text-transform:uppercase;letter-spacing:2px;background:var(--gc);color:var(--gink);border:3px solid var(--ink);border-radius:999px;padding:4px 16px}
+.teamchip{font-family:var(--display);font-size:clamp(40px,6vw,96px);line-height:1.05;background:var(--tc);color:var(--tink);border:4px solid var(--ink);border-radius:22px;padding:6px 26px;max-width:100%;overflow-wrap:anywhere}
+.count{font-family:var(--display);font-size:clamp(90px,14vw,220px);line-height:1;color:var(--oro)}
+.ban{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ban span{font-size:clamp(22px,2.6vw,38px);font-weight:700;border:3px solid var(--rosa);color:var(--rosa);border-radius:14px;padding:4px 16px;background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.chips span{font-size:clamp(20px,2.2vw,32px);font-weight:700;background:var(--soft);border:3px solid var(--ink);border-radius:14px;padding:4px 16px}
+mark{background:var(--oro);color:var(--ink);border-radius:8px;padding:0 .15em}
+.wrong{color:var(--ink-2);text-decoration:line-through;text-decoration-color:var(--rosa);text-decoration-thickness:3px}
+
+.ctable{border-collapse:collapse;font-size:clamp(18px,1.8vw,26px);margin-top:4px}
+.ctable td{padding:4px 18px;border-bottom:2px solid var(--soft);text-align:left}
+.ctable td:first-child{color:var(--ink-2)}
+.ctable tr.hit td{background:var(--gc);color:var(--gink);font-weight:700}
+.ctable tr.hit td:first-child{color:var(--gink);border-radius:10px 0 0 10px}
+.ctable tr.hit td:last-child{border-radius:0 10px 10px 0}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ctrls{display:flex;flex-direction:column;gap:10px}
+.ctrls .lbl{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-2);margin-top:4px}
+.btn{font-weight:700;font-size:19px;padding:13px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink);text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;line-height:1.2}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.primary{background:var(--gc);color:var(--gink);font-size:22px}
+.btn.small{font-size:16px;padding:7px 14px;box-shadow:2px 2px 0 var(--ink)}
+.btn.team{background:var(--tc);color:var(--tink)}
+.btn.warn{border-color:var(--rosa);color:var(--rosa);box-shadow:3px 3px 0 var(--rosa)}
+.btn.danger{background:var(--rosa);color:var(--on)}
+kbd{font:700 13px var(--body);border:2px solid currentColor;border-radius:6px;padding:1px 6px;opacity:.8;white-space:nowrap}
+.keys{color:var(--ink-2);font-size:15px;margin:16px 0 0}
+
+/* timer */
+.timer{position:relative;width:210px;max-width:100%;aspect-ratio:1;align-self:center;background:none;border:0;padding:0;cursor:pointer}
+.timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:13}
+.timer .track{stroke:var(--soft)}
+.timer .arc{stroke:var(--gc);stroke-linecap:round;transition:stroke .2s}
+.timer .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer .tnum{font-family:var(--display);font-size:58px;line-height:1;font-variant-numeric:tabular-nums}
+.timer .tlbl{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-2)}
+.timer.low .arc{stroke:var(--rosa)}
+.timer.low .tnum{color:var(--rosa);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+
+/* scoreboard */
+.board{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding-block:10px;background:var(--paper);border-top:3px solid var(--ink)}
+.tm{display:flex;align-items:center;gap:4px;background:var(--tc);color:var(--tink);border:3px solid var(--ink);border-radius:999px;padding:3px 4px 3px 3px;max-width:100%}
+.tname{background:none;border:0;color:inherit;font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center;padding:5px 10px;cursor:pointer;min-width:0;text-align:left}
+.tkey{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--veil);font-size:14px;flex:0 0 auto}
+.tscore{font-family:var(--display);font-size:28px;min-width:52px;text-align:center;background:var(--card);color:var(--ink);border-radius:999px;padding:0 10px;font-variant-numeric:tabular-nums;line-height:1.35}
+.tscore.bump{animation:bump .45s ease-out}
+@keyframes bump{40%{transform:scale(1.35)}}
+.tminus{background:none;border:0;color:inherit;font-size:22px;font-weight:700;width:30px;cursor:pointer;line-height:1}
+
+/* grading */
+.rub{width:100%;overflow-x:auto}
+.rub table{border-collapse:collapse;width:100%;min-width:640px}
+.rub th,.rub td{padding:8px 10px;border-bottom:2px solid var(--soft);text-align:left;vertical-align:middle}
+.rub th small{display:block;font-weight:400;color:var(--ink-2)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 12px;font-weight:700;cursor:pointer;border-left:2px solid var(--line);font-size:18px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--gc);color:var(--gink)}
+.tot{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+.tn{display:inline-block;background:var(--tc);color:var(--tink);border-radius:999px;padding:3px 12px;font-weight:700;border:2px solid var(--ink)}
+
+/* forms (teams, editor) */
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:22px;display:grid;gap:16px;min-width:0}
+.panel h2{font-family:var(--display);font-weight:400;font-size:30px;margin:0}
+.help{color:var(--ink-2);margin:0;max-width:72ch}
+.field{display:grid;gap:6px}
+.field label{font-weight:700}
+input[type=text],select,textarea{border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:var(--card);width:100%;box-sizing:border-box;font-size:18px}
+textarea{min-height:240px;resize:vertical;line-height:1.5}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs button{font-weight:700;border:2px solid var(--ink);border-radius:999px;padding:7px 15px;background:var(--card);cursor:pointer;font-size:16px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.cats{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:900px){.cats{grid-template-columns:1fr 1fr}}
+.cat{display:grid;gap:8px;border:2px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.cat .row{display:flex;gap:10px;align-items:center}
+.cat .row input{flex:1;min-width:0;font-weight:700}
+.cat textarea{min-height:200px}
+.count2{color:var(--ink-2);font-size:15px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.vgrid label{display:flex;gap:8px;align-items:baseline;font-size:16px}
+.vgrid small{color:var(--ink-2)}
+.teamrows{display:grid;gap:10px}
+.teamrow{display:flex;gap:10px;align-items:center}
+.teamrow .sw{width:34px;height:34px;border-radius:50%;background:var(--tc);border:3px solid var(--ink);flex:0 0 auto}
+.teamrow input{flex:1;min-width:0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btnrow .btn{font-size:17px}
+
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);font-weight:700;padding:10px 20px;border-radius:999px;z-index:20;max-width:calc(100% - 32px)}
+
+@media (max-height:860px){.picado{height:46px}.flag{height:40px;width:54px}.timer{width:150px}.timer .tnum{font-size:44px}.btn{padding:10px 14px;font-size:18px}.btn.primary{font-size:20px}.cardarea{min-height:min(56vh,520px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="picado gut" id="picado" aria-hidden="true"></div>
+<header class="top gut">
+  <a class="brand" href="#inicio">Juegos <span>de Clase</span></a>
+  <nav aria-label="Principal">
+    <a class="navbtn" href="#inicio" data-nav="inicio">Juegos</a>
+    <a class="navbtn" href="#equipos" data-nav="equipos">Equipos</a>
+    <a class="navbtn" href="#editar" data-nav="editar">Editar contenido</a>
+    <button class="navbtn" id="fsBtn" type="button">Pantalla completa</button>
+  </nav>
+</header>
+<main id="app" class="gut"></main>
+<footer id="board" class="board gut" hidden aria-label="Marcador"></footer>
+<div id="toast" role="status" hidden></div>
+<script>
+/* ---------- Spanish conjugation engine ---------- */
+const TENSES = {
+  pres: { es: 'Presente', en: 'Present' },
+  pret: { es: 'Pretérito', en: 'Preterite' },
+  imp:  { es: 'Imperfecto', en: 'Imperfect' },
+  fut:  { es: 'Futuro', en: 'Future' }
+};
+const PRONOUNS = ['yo', 'tú', 'él / ella / usted', 'nosotros', 'vosotros', 'ellos / ellas / ustedes'];
+const ENDINGS = {
+  pres: { ar: ['o','as','a','amos','áis','an'], er: ['o','es','e','emos','éis','en'], ir: ['o','es','e','imos','ís','en'] },
+  pret: { ar: ['é','aste','ó','amos','asteis','aron'], er: ['í','iste','ió','imos','isteis','ieron'], ir: ['í','iste','ió','imos','isteis','ieron'] },
+  imp:  { ar: ['aba','abas','aba','ábamos','abais','aban'], er: ['ía','ías','ía','íamos','íais','ían'], ir: ['ía','ías','ía','íamos','íais','ían'] },
+  fut:  ['é','ás','á','emos','éis','án'],
+  strong: ['e','iste','o','imos','isteis','ieron']
+};
+
+/* type: ie / ue / i / u = stem change in the present */
+const VERBS = [
+  { inf: 'ser', en: 'to be', pres: ['soy','eres','es','somos','sois','son'], pret: ['fui','fuiste','fue','fuimos','fuisteis','fueron'], imp: ['era','eras','era','éramos','erais','eran'] },
+  { inf: 'estar', en: 'to be', pres: ['estoy','estás','está','estamos','estáis','están'], pretStem: 'estuv' },
+  { inf: 'ir', en: 'to go', pres: ['voy','vas','va','vamos','vais','van'], pret: ['fui','fuiste','fue','fuimos','fuisteis','fueron'], imp: ['iba','ibas','iba','íbamos','ibais','iban'] },
+  { inf: 'tener', en: 'to have', type: 'ie', yo: 'tengo', pretStem: 'tuv', fut: 'tendr' },
+  { inf: 'hacer', en: 'to do / make', yo: 'hago', pret: ['hice','hiciste','hizo','hicimos','hicisteis','hicieron'], fut: 'har' },
+  { inf: 'poder', en: 'to be able to', type: 'ue', pretStem: 'pud', fut: 'podr' },
+  { inf: 'querer', en: 'to want', type: 'ie', pretStem: 'quis', fut: 'querr' },
+  { inf: 'decir', en: 'to say / tell', type: 'i', yo: 'digo', pretStem: 'dij', fut: 'dir' },
+  { inf: 'venir', en: 'to come', type: 'ie', yo: 'vengo', pretStem: 'vin', fut: 'vendr' },
+  { inf: 'poner', en: 'to put', yo: 'pongo', pretStem: 'pus', fut: 'pondr' },
+  { inf: 'salir', en: 'to leave / go out', yo: 'salgo', fut: 'saldr' },
+  { inf: 'traer', en: 'to bring', yo: 'traigo', pretStem: 'traj' },
+  { inf: 'dar', en: 'to give', pres: ['doy','das','da','damos','dais','dan'], pret: ['di','diste','dio','dimos','disteis','dieron'] },
+  { inf: 'ver', en: 'to see / watch', pres: ['veo','ves','ve','vemos','veis','ven'], pret: ['vi','viste','vio','vimos','visteis','vieron'], imp: ['veía','veías','veía','veíamos','veíais','veían'] },
+  { inf: 'saber', en: 'to know (facts)', yo: 'sé', pretStem: 'sup', fut: 'sabr' },
+  { inf: 'conocer', en: 'to know (people)', yo: 'conozco' },
+  { inf: 'leer', en: 'to read', pret: ['leí','leíste','leyó','leímos','leísteis','leyeron'] },
+  { inf: 'jugar', en: 'to play (a sport/game)', type: 'u' },
+  { inf: 'dormir', en: 'to sleep', type: 'ue' },
+  { inf: 'pedir', en: 'to ask for / order', type: 'i' },
+  { inf: 'servir', en: 'to serve', type: 'i' },
+  { inf: 'repetir', en: 'to repeat', type: 'i' },
+  { inf: 'pensar', en: 'to think', type: 'ie' },
+  { inf: 'empezar', en: 'to begin', type: 'ie' },
+  { inf: 'entender', en: 'to understand', type: 'ie' },
+  { inf: 'preferir', en: 'to prefer', type: 'ie' },
+  { inf: 'volver', en: 'to return', type: 'ue' },
+  { inf: 'almorzar', en: 'to eat lunch', type: 'ue' },
+  { inf: 'encontrar', en: 'to find', type: 'ue' },
+  { inf: 'hablar', en: 'to speak' },
+  { inf: 'comer', en: 'to eat' },
+  { inf: 'vivir', en: 'to live' },
+  { inf: 'estudiar', en: 'to study' },
+  { inf: 'trabajar', en: 'to work' },
+  { inf: 'escribir', en: 'to write' },
+  { inf: 'correr', en: 'to run' },
+  { inf: 'bailar', en: 'to dance' },
+  { inf: 'cantar', en: 'to sing' },
+  { inf: 'beber', en: 'to drink' },
+  { inf: 'abrir', en: 'to open' },
+  { inf: 'aprender', en: 'to learn' },
+  { inf: 'nadar', en: 'to swim' },
+  { inf: 'viajar', en: 'to travel' },
+  { inf: 'comprar', en: 'to buy' },
+  { inf: 'escuchar', en: 'to listen' },
+  { inf: 'mirar', en: 'to look at / watch' },
+  { inf: 'caminar', en: 'to walk' },
+  { inf: 'cocinar', en: 'to cook' },
+  { inf: 'limpiar', en: 'to clean' },
+  { inf: 'vender', en: 'to sell' },
+  { inf: 'compartir', en: 'to share' },
+  { inf: 'recibir', en: 'to receive' },
+  { inf: 'buscar', en: 'to look for' },
+  { inf: 'llegar', en: 'to arrive' },
+  { inf: 'tocar', en: 'to touch / play (an instrument)' },
+  { inf: 'pagar', en: 'to pay' },
+  { inf: 'practicar', en: 'to practice' }
+];
+
+function swapLast(s, from, to) {
+  const i = s.lastIndexOf(from);
+  return i < 0 ? s : s.slice(0, i) + to + s.slice(i + from.length);
+}
+
+function conjugate(v, t, p) {
+  const inf = v.inf, cls = inf.slice(-2), stem = inf.slice(0, -2);
+  if (Array.isArray(v[t])) return v[t][p];
+  if (t === 'pres') {
+    if (p === 0 && v.yo) return v.yo;
+    let s = stem;
+    if (p !== 3 && p !== 4) {
+      if (v.type === 'ie') s = swapLast(s, 'e', 'ie');
+      else if (v.type === 'ue') s = swapLast(s, 'o', 'ue');
+      else if (v.type === 'i') s = swapLast(s, 'e', 'i');
+      else if (v.type === 'u') s = swapLast(s, 'u', 'ue');
+    }
+    return s + ENDINGS.pres[cls][p];
+  }
+  if (t === 'pret') {
+    if (v.pretStem) {
+      const e = ENDINGS.strong.slice();
+      if (v.pretStem.endsWith('j')) e[5] = 'eron';
+      return v.pretStem + e[p];
+    }
+    let s = stem;
+    if (cls === 'ar' && p === 0) {
+      if (s.endsWith('c')) s = s.slice(0, -1) + 'qu';
+      else if (s.endsWith('g')) s = s + 'u';
+      else if (s.endsWith('z')) s = s.slice(0, -1) + 'c';
+    }
+    if (cls === 'ir' && (p === 2 || p === 5)) {
+      if (v.type === 'ie' || v.type === 'i') s = swapLast(s, 'e', 'i');
+      else if (v.type === 'ue') s = swapLast(s, 'o', 'u');
+    }
+    return s + ENDINGS.pret[cls][p];
+  }
+  if (t === 'imp') return stem + ENDINGS.imp[cls][p];
+  if (t === 'fut') return (v.fut || inf) + ENDINGS.fut[p];
+  return '';
+}
+
+function isIrregular(v) {
+  return !!(v.type || v.yo || v.pres || v.pret || v.pretStem || v.imp || v.fut || /(car|gar|zar)$/.test(v.inf));
+}
+
+/* ---------- Default content (all editable in "Editar contenido") ---------- */
+const DEFAULT_VOCAB = [
+  ['La familia', `la madre = mother
+el padre = father
+los padres = parents
+el hermano = brother
+la hermana = sister
+el abuelo = grandfather
+la abuela = grandmother
+el tío = uncle
+la tía = aunt
+el primo = cousin (male)
+la prima = cousin (female)
+el hijo = son
+la hija = daughter
+el esposo = husband
+la esposa = wife
+el sobrino = nephew
+la sobrina = niece
+el nieto = grandson
+la madrastra = stepmother
+el padrastro = stepfather
+el bebé = baby`],
+  ['La comida', `la manzana = apple
+el pan = bread
+el queso = cheese
+el pollo = chicken
+el arroz = rice
+los frijoles = beans
+el huevo = egg
+la leche = milk
+el jugo = juice
+el agua = water
+la ensalada = salad
+la sopa = soup
+el pescado = fish (food)
+la carne = meat
+las papas fritas = french fries
+el helado = ice cream
+la fresa = strawberry
+el plátano = banana
+la naranja = orange
+el desayuno = breakfast
+el almuerzo = lunch
+la cena = dinner
+el tenedor = fork
+la cuchara = spoon
+el cuchillo = knife
+el pastel = cake`],
+  ['La escuela', `el lápiz = pencil
+el bolígrafo = pen
+el cuaderno = notebook
+la mochila = backpack
+el libro = book
+la tarea = homework
+el examen = test
+el escritorio = desk
+la pizarra = board
+la calculadora = calculator
+las tijeras = scissors
+la biblioteca = library
+el gimnasio = gym
+la cafetería = cafeteria
+la maestra = teacher (female)
+el horario = schedule
+las matemáticas = math
+las ciencias = science
+el arte = art
+la historia = history
+la regla = ruler
+la computadora = computer`],
+  ['La ropa', `la camisa = shirt
+la camiseta = T-shirt
+los pantalones = pants
+los pantalones cortos = shorts
+la falda = skirt
+el vestido = dress
+los zapatos = shoes
+los calcetines = socks
+la chaqueta = jacket
+el abrigo = coat
+el sombrero = hat
+la gorra = cap
+la bufanda = scarf
+los guantes = gloves
+el traje de baño = swimsuit
+las botas = boots
+el suéter = sweater
+el cinturón = belt
+las gafas de sol = sunglasses`],
+  ['La casa', `la cocina = kitchen
+el baño = bathroom
+el dormitorio = bedroom
+la sala = living room
+el comedor = dining room
+la ventana = window
+la puerta = door
+la cama = bed
+la mesa = table
+la silla = chair
+el sofá = sofa
+la lámpara = lamp
+el jardín = yard / garden
+el garaje = garage
+la escalera = stairs
+el refrigerador = refrigerator
+la estufa = stove
+el espejo = mirror
+la ducha = shower`],
+  ['El cuerpo', `la cabeza = head
+el pelo = hair
+los ojos = eyes
+la nariz = nose
+la boca = mouth
+las orejas = ears
+los dientes = teeth
+el cuello = neck
+los hombros = shoulders
+el brazo = arm
+la mano = hand
+los dedos = fingers
+el estómago = stomach
+la pierna = leg
+la rodilla = knee
+el pie = foot
+la espalda = back
+el corazón = heart`],
+  ['Deportes y pasatiempos', `el fútbol = soccer
+el fútbol americano = football
+el béisbol = baseball
+el baloncesto = basketball
+el tenis = tennis
+nadar = to swim
+correr = to run
+bailar = to dance
+cantar = to sing
+dibujar = to draw
+leer = to read
+montar en bicicleta = to ride a bike
+ver la tele = to watch TV
+jugar videojuegos = to play video games
+tocar la guitarra = to play the guitar
+ir de compras = to go shopping
+pescar = to fish
+cocinar = to cook
+patinar = to skate
+sacar fotos = to take pictures`],
+  ['El tiempo y las estaciones', `hace sol = it's sunny
+hace calor = it's hot
+hace frío = it's cold
+hace viento = it's windy
+llueve = it's raining
+nieva = it's snowing
+está nublado = it's cloudy
+hace buen tiempo = the weather is nice
+hace mal tiempo = the weather is bad
+el invierno = winter
+la primavera = spring
+el verano = summer
+el otoño = fall
+la tormenta = storm
+el paraguas = umbrella`],
+  ['La ciudad', `el banco = bank
+el hospital = hospital
+el parque = park
+la tienda = store
+el restaurante = restaurant
+el cine = movie theater
+la iglesia = church
+el museo = museum
+el supermercado = supermarket
+la playa = beach
+el aeropuerto = airport
+la calle = street
+el edificio = building
+la farmacia = pharmacy
+el correo = post office
+la estación de tren = train station
+el centro comercial = mall
+la piscina = swimming pool`],
+  ['Los animales', `el perro = dog
+el gato = cat
+el pájaro = bird
+el pez = fish (animal)
+el caballo = horse
+la vaca = cow
+el cerdo = pig
+la oveja = sheep
+la gallina = hen
+el conejo = rabbit
+el ratón = mouse
+la serpiente = snake
+el león = lion
+el tigre = tiger
+el oso = bear
+el elefante = elephant
+el mono = monkey
+la jirafa = giraffe
+la tortuga = turtle
+la araña = spider
+el cocodrilo = crocodile`],
+  ['Los adjetivos', `alto = tall
+bajo = short (height)
+grande = big
+pequeño = small
+feliz = happy
+triste = sad
+cansado = tired
+enojado = angry
+nervioso = nervous
+aburrido = bored
+inteligente = smart
+simpático = nice
+divertido = fun
+perezoso = lazy
+trabajador = hard-working
+guapo = good-looking
+viejo = old
+joven = young
+rápido = fast
+lento = slow`],
+  ['La Navidad', `la Navidad = Christmas
+el árbol de Navidad = Christmas tree
+el regalo = gift
+la estrella = star
+la nieve = snow
+el muñeco de nieve = snowman
+las luces = lights
+la vela = candle
+la piñata = piñata
+Papá Noel = Santa Claus
+los Reyes Magos = the Three Wise Men
+la Nochebuena = Christmas Eve
+el Año Nuevo = New Year
+el villancico = Christmas carol
+el reno = reindeer
+la galleta = cookie
+el nacimiento = nativity scene
+la tarjeta = card`]
+];
+
+/* Categories that are easy to draw or act out */
+const DRAWABLE = ['La comida','La escuela','La ropa','La casa','El cuerpo','Deportes y pasatiempos','Los animales','La Navidad'];
+
+const DEFAULT_TABOO = `la playa: el agua, la arena, el sol, nadar
+el perro: la mascota, el gato, el animal, el hueso
+la pizza: el queso, italiana, la salsa, comer
+el invierno: frío, la nieve, diciembre, la estación
+la escuela: la clase, el maestro, estudiar, los estudiantes
+el cumpleaños: la fiesta, el pastel, los años, el regalo
+el hospital: el médico, enfermo, la enfermera, la ambulancia
+la biblioteca: los libros, leer, silencio, estudiar
+el teléfono: llamar, hablar, el celular, el mensaje
+el helado: frío, el postre, el chocolate, la vainilla
+la cocina: cocinar, la comida, la estufa, el refrigerador
+el fútbol: el balón, el gol, el deporte, jugar
+el sol: caliente, el cielo, amarillo, el día
+la Navidad: diciembre, los regalos, el árbol, Papá Noel
+el avión: volar, el aeropuerto, el viaje, el piloto
+el maestro: la escuela, la clase, enseñar, los estudiantes
+el desayuno: la mañana, comer, los huevos, el cereal
+la familia: la madre, el padre, los hermanos, la casa
+el reloj: la hora, el tiempo, el minuto, la pared
+la lluvia: el agua, el paraguas, mojado, las nubes
+el carro: manejar, la calle, las ruedas, el coche
+el zapato: el pie, caminar, el calcetín, la ropa
+la guitarra: la música, tocar, las cuerdas, cantar
+el gato: la mascota, el perro, el animal, el ratón
+el elefante: grande, gris, la trompa, el animal
+la cama: dormir, el dormitorio, la almohada, la noche
+el dinero: comprar, el banco, pagar, los dólares
+el cine: la película, ver, las palomitas, la pantalla
+la manzana: la fruta, roja, el árbol, comer
+el verano: el calor, la playa, las vacaciones, julio
+el muñeco de nieve: la nieve, el invierno, frío, la nariz
+el regalo: la Navidad, el cumpleaños, abrir, la caja`;
+
+const DEFAULT_PROMPTS = `Describe a tu familia. Escribe 4 oraciones. | tiene, es, mayor, menor | Presente
+¿Qué hiciste el fin de semana pasado? Escribe 4 oraciones. | ayer, fui, comí, después | Pretérito
+Describe tu día típico, desde la mañana hasta la noche. | primero, luego, por la tarde, a las | Presente
+Inventa un restaurante y describe tu plato favorito del menú. | el plato, delicioso, cuesta, me gusta | Presente
+Cuando eras niño o niña, ¿qué hacías? Escribe 4 oraciones. | jugaba, siempre, cuando era, todos los días | Imperfecto
+Describe la ropa que llevas hoy y la ropa de un compañero. | llevo, lleva, de color, me gusta | Presente
+Escribe un diálogo de 6 líneas en una tienda de ropa. | ¿Cuánto cuesta?, la talla, quiero, gracias | Presente
+¿Qué vas a hacer este fin de semana? | voy a, el sábado, con mis amigos, porque | Ir a + infinitivo
+Describe tu casa ideal. | hay, grande, el dormitorio, cerca de | Presente
+Escribe una carta corta a Papá Noel. | Querido, quiero, porque, por favor | Presente
+Describe a una persona famosa sin decir su nombre. ¡La clase adivina! | es, tiene, le gusta, vive en | Presente
+¿Cómo será tu vida en 10 años? | viviré, tendré, trabajaré, seré | Futuro
+Compara dos estaciones del año. | más... que, menos... que, hace, prefiero | Presente
+Escribe un cuento de 5 oraciones que empiece con "Había una vez". | había una vez, de repente, al final, era | Pasado
+Da consejos a un estudiante nuevo en tu escuela. | debes, tienes que, no, la cafetería | Presente
+Describe tu Navidad o fiesta favorita del año pasado. | el año pasado, comimos, recibí, mi familia | Pretérito`;
+
+const DEFAULT_CORRIGE = `Yo es estudiante. => Yo soy estudiante.
+Ella tiene quince anos. => Ella tiene quince años.
+Nosotros vamos a la playa ayer. => Nosotros fuimos a la playa ayer.
+Me gusta los perros. => Me gustan los perros.
+La casa es blanco. => La casa es blanca.
+Yo sabo hablar español. => Yo sé hablar español.
+Ellos estan en la biblioteca. => Ellos están en la biblioteca.
+Mi hermana es muy cansada hoy. => Mi hermana está muy cansada hoy.
+Yo jugo al fútbol los sábados. => Yo juego al fútbol los sábados.
+Ayer yo comió una pizza. => Ayer yo comí una pizza.
+Los chicos altos son simpático. => Los chicos altos son simpáticos.
+¿Dónde es el baño? => ¿Dónde está el baño?
+Ella pensa que el examen fue fácil. => Ella piensa que el examen fue fácil.
+Cuando era niño, yo jugué con mis amigos todos los días. => Cuando era niño, yo jugaba con mis amigos todos los días.
+Hay una problema con mi computadora. => Hay un problema con mi computadora.
+Tú no habla francés. => Tú no hablas francés.
+Yo tengo que estudio para el examen. => Yo tengo que estudiar para el examen.
+Me ducho a la siete y media. => Me ducho a las siete y media.`;
+
+const FUN_NAMES = ['Los Jaguares','Las Mariposas','Los Volcanes','Las Estrellas','Los Tacos','Las Piñatas','Los Cometas','Las Iguanas','Los Mangos','Las Olas','Los Cactus','Las Llamas','Los Churros','Las Tortugas'];
+
+const SUBJECTS = [
+  ['Yo'],
+  ['Tú'],
+  ['Él','Ella','Usted','Mi hermana','El profesor','Mi mejor amigo','La directora','Mi perro'],
+  ['Nosotros','Mis amigos y yo','Mi familia y yo','Tú y yo'],
+  ['Vosotros'],
+  ['Ellos','Ellas','Ustedes','Mis padres','Los estudiantes','Mis abuelos','Tus amigos']
+];
+const PRONOUN_HINT = ['yo','tú','él / ella','nosotros','vosotros','ellos / ellas'];
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.random() * a.length | 0];
+function Deck(get) { let pile = []; return { next() { if (!pile.length) pile = shuffle(get()); return pile.pop(); }, reset() { pile = []; } }; }
+const INK = ['#FFFFFF', '#FFFFFF', '#1D1838', '#FFFFFF', '#FFFFFF', '#FFFFFF'];
+const tStyle = i => `--tc:var(--t${i + 1});--tink:${INK[i]}`;
+const kb = k => `<kbd>${k}</kbd>`;
+
+/* ---------- Data ---------- */
+const KEY = 'juegos-de-clase-v1';
+function defaults() {
+  return {
+    settings: { className: 'Clase de Español', teacher: 'la Sra. Silva', vosotros: false, sound: true },
+    teams: ['Los Jaguares', 'Las Mariposas', 'Los Volcanes', 'Las Estrellas'].map(n => ({ name: n, score: 0 })),
+    vocab: DEFAULT_VOCAB.map(([name, text], i) => ({ id: 'c' + i, name, text })),
+    taboo: DEFAULT_TABOO, prompts: DEFAULT_PROMPTS, corrige: DEFAULT_CORRIGE,
+    verbsOff: [], customVerbs: 'caminar = to walk\ncerrar = to close (ie)'
+  };
+}
+function load() {
+  const d = defaults();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); const st = { ...d.settings, ...(s.settings || {}) }; if (!st.named) { if (!st.teacher) st.teacher = d.settings.teacher; st.named = true; } return { ...d, ...s, settings: st }; }
+  } catch (e) {}
+  return d;
+}
+let D = load();
+let saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }, 150); }
+
+const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+const parseVocab = t => lines(t).map(l => { const i = l.indexOf('='); return i < 0 ? null : { es: l.slice(0, i).trim(), en: l.slice(i + 1).trim() }; }).filter(x => x && x.es && x.en);
+const parseTaboo = t => lines(t).map(l => { const i = l.indexOf(':'); return i < 0 ? { w: l, ban: [] } : { w: l.slice(0, i).trim(), ban: l.slice(i + 1).split(',').map(s => s.trim()).filter(Boolean) }; });
+const parsePrompts = t => lines(t).map(l => { const p = l.split('|').map(s => s.trim()); return { text: p[0], words: (p[1] || '').split(',').map(s => s.trim()).filter(Boolean), tense: p[2] || '' }; });
+const parseCorrige = t => lines(t).map(l => { const p = l.split('=>'); return p.length < 2 ? null : { bad: p[0].trim(), good: p[1].trim() }; }).filter(Boolean);
+function parseCustomVerbs(t) {
+  return lines(t).map(l => {
+    const i = l.indexOf('='); if (i < 0) return null;
+    const inf = l.slice(0, i).trim().toLowerCase();
+    let en = l.slice(i + 1).trim(), type;
+    const m = en.match(/\((ie|ue|i|u)\)\s*$/i);
+    if (m) { type = m[1].toLowerCase(); en = en.slice(0, m.index).trim(); }
+    if (!/^[a-záéíóúñ]+(ar|er|ir)$/.test(inf)) return null;
+    return { inf, en, type, custom: true };
+  }).filter(Boolean);
+}
+const allVerbs = () => VERBS.filter(v => !D.verbsOff.includes(v.inf)).concat(parseCustomVerbs(D.customVerbs));
+function vocabFrom(ids) {
+  let cats = D.vocab.filter(c => ids.includes(c.id));
+  if (!cats.length) cats = D.vocab;
+  const items = cats.flatMap(c => parseVocab(c.text));
+  return items.length ? items : [{ es: 'hola', en: 'hello' }];
+}
+const catIdsByName = names => D.vocab.filter(c => names.includes(c.name)).map(c => c.id);
+
+/* ---------- Sound ---------- */
+let AC;
+function tone(f, d, type = 'sine', vol = .2, when = 0) {
+  if (!D.settings.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  ok() { tone(660, .14); tone(990, .3, 'sine', .2, .11); },
+  bad() { tone(160, .4, 'square', .1); },
+  tick() { tone(880, .06, 'sine', .08); },
+  end() { tone(523, .22, 'triangle', .25); tone(392, .22, 'triangle', .25, .22); tone(262, .6, 'triangle', .25, .44); },
+  pop() { tone(520, .08, 'sine', .12); }
+};
+
+/* ---------- Toast ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+
+/* ---------- Timer ---------- */
+const Timer = {
+  total: 0, left: 0, running: false, raf: 0, onEnd: null,
+  set(sec, onEnd) { this.stop(); this.total = sec; this.left = sec; this.onEnd = onEnd; this.draw(); },
+  start() {
+    if (this.total <= 0 || this.running || this.left <= 0) return;
+    this.running = true; let last = performance.now(), whole = Math.ceil(this.left);
+    const loop = now => {
+      if (!this.running) return;
+      this.left -= (now - last) / 1000; last = now;
+      const w = Math.ceil(this.left);
+      if (w !== whole) { whole = w; if (w <= 5 && w > 0) sfx.tick(); }
+      if (this.left <= 0) { this.left = 0; this.running = false; this.draw(); sfx.end(); const cb = this.onEnd; if (cb) cb(); return; }
+      this.draw(); this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop); this.draw();
+  },
+  pause() { this.running = false; cancelAnimationFrame(this.raf); this.draw(); },
+  toggle() { this.running ? this.pause() : this.start(); },
+  stop() { this.running = false; cancelAnimationFrame(this.raf); },
+  clear() { this.stop(); this.total = 0; this.left = 0; this.draw(); },
+  draw() {
+    const el = document.getElementById('timer'); if (!el) return;
+    el.hidden = this.total <= 0; if (this.total <= 0) return;
+    const C = 2 * Math.PI * 52, frac = this.left / this.total;
+    const arc = el.querySelector('.arc'); arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C * (1 - frac);
+    const s = Math.ceil(this.left);
+    el.querySelector('.tnum').textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s;
+    el.querySelector('.tlbl').textContent = this.running ? (s >= 60 ? 'min' : 'segundos') : (this.left <= 0 ? '¡Tiempo!' : 'en pausa');
+    el.classList.toggle('low', this.left <= 5 && this.left > 0);
+  }
+};
+const TIMER_HTML = `<button class="timer" id="timer" type="button" hidden title="Iniciar o pausar el reloj (T)" aria-label="Reloj. Toca para iniciar o pausar."><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52"/></svg><span class="face"><span class="tnum">0</span><span class="tlbl">segundos</span></span></button>`;
+
+/* ---------- Scoreboard ---------- */
+function renderBoard(show) {
+  const b = $('#board'); b.hidden = !show; if (!show) return;
+  b.innerHTML = D.teams.map((t, i) => `<div class="tm" style="${tStyle(i)}"><button class="tname" type="button" data-add="${i}" title="Sumar un punto (tecla ${i + 1})"><span class="tkey">${i + 1}</span>${esc(t.name)}</button><span class="tscore" id="ts${i}">${t.score}</span><button class="tminus" type="button" data-sub="${i}" aria-label="Quitar un punto a ${esc(t.name)}" title="Quitar un punto (Shift + ${i + 1})">−</button></div>`).join('');
+}
+function addPts(i, n, quiet) {
+  const t = D.teams[i]; if (!t || !n) return;
+  t.score += n; save();
+  const el = $('#ts' + i);
+  if (el) { el.textContent = t.score; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  if (!quiet) n > 0 ? sfx.ok() : sfx.bad();
+}
+const awardBtns = (act = 'award') => D.teams.map((t, i) => `<button class="btn team" type="button" style="${tStyle(i)}" data-act="${act}" data-i="${i}">${esc(t.name)} ${kb(i + 1)}</button>`).join('');
+
+/* ---------- Option widgets ---------- */
+const radios = (name, opts, val) => opts.map(([v, l]) => `<label class="pill"><input type="radio" name="${name}" value="${v}" ${String(v) === String(val) ? 'checked' : ''}> ${l}</label>`).join('');
+const checks = (name, opts, vals) => opts.map(([v, l]) => `<label class="pill"><input type="checkbox" name="${name}" value="${v}" ${vals.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('');
+const catChecks = (name, ids) => checks(name, D.vocab.map(c => [c.id, c.name]), ids);
+const opt = (label, inner) => `<div class="opt"><b>${label}</b>${inner}</div>`;
+function readOpts(root) {
+  const o = {};
+  root.querySelectorAll('input').forEach(inp => {
+    if (inp.type === 'radio') { if (inp.checked) o[inp.name] = inp.value; }
+    else if (inp.type === 'checkbox') { (o[inp.name] = o[inp.name] || []); if (inp.checked) o[inp.name].push(inp.value); }
+  });
+  return o;
+}
+
+function shell(g, opts, hint) {
+  const m = g.meta;
+  return `<section class="game" style="--gc:var(--${m.color});--gink:${m.ink}">
+  <div class="gbar"><a class="back" href="#inicio">‹ Juegos</a><h1><span class="dot"></span>${m.title}</h1><span class="en">${m.en}</span><span class="spacer"></span><button class="btn small" type="button" id="optBtn" aria-expanded="false" aria-controls="opts">Opciones</button></div>
+  <div class="opts" id="opts" hidden>${opts}</div>
+  <div class="stage"><div class="cardarea" id="card" aria-live="polite"></div><aside class="side">${TIMER_HTML}<div class="ctrls" id="ctrls"></div></aside></div>
+  <p class="keys">${hint}</p></section>`;
+}
+function paint(card, ctrls, cls = '') { const c = $('#card'); c.className = 'cardarea ' + cls; c.innerHTML = card; $('#ctrls').innerHTML = ctrls; }
+
+/* ---------- Games ---------- */
+const G = {};
+
+/* Dibujo y Mímica */
+G.dibujo = {
+  meta: { title: 'Dibujo y Mímica', en: 'Pictionary & Charades', color: 'rosa', ink: '#FFFFFF' },
+  s: null,
+  init() {
+    if (!this.s) this.s = { mode: 'dibujo', lang: 'en', cats: catIdsByName(DRAWABLE), secs: 90, turn: 0 };
+    const s = this.s; s.phase = 'ready'; s.kind = this.kind(); s.started = false;
+    this.deck = Deck(() => vocabFrom(s.cats));
+    return shell(this,
+      opt('Tipo', radios('mode', [['dibujo', 'Dibujo (pizarra)'], ['mimica', 'Mímica (actuar)'], ['mezcla', 'Mezcla']], s.mode)) +
+      opt('El artista ve', radios('lang', [['en', 'Inglés (la clase dice el español)'], ['es', 'Español']], s.lang)) +
+      opt('Tiempo', radios('secs', [[60, '60 s'], [90, '90 s'], [120, '2 min']], s.secs)) +
+      opt('Categorías', catChecks('cats', s.cats)),
+      `${kb('Espacio')} siguiente paso · ${kb('1')}–${kb('6')} punto al equipo · ${kb('T')} pausar el reloj · ${kb('P')} pasar palabra`);
+  },
+  kind() { const m = this.s.mode; return m === 'mezcla' ? pick(['dibujo', 'mimica']) : m; },
+  opts(o) { const s = this.s; s.mode = o.mode; s.lang = o.lang; s.secs = +o.secs; s.cats = o.cats; this.deck.reset(); if (s.phase === 'ready') { s.kind = this.kind(); this.draw(); } },
+  team() { const n = D.teams.length; return this.s.turn % n; },
+  draw() {
+    const s = this.s, ti = this.team(), t = D.teams[ti];
+    const kindEs = s.kind === 'dibujo' ? 'Dibuja en la pizarra' : 'Actúa sin hablar';
+    const kindEn = s.kind === 'dibujo' ? 'Draw it on the board. No letters, no numbers.' : 'Act it out. No talking, no mouthing words.';
+    if (s.phase === 'ready') {
+      paint(`<div class="label">Turno de</div><div class="teamchip" style="${tStyle(ti)}">${esc(t.name)}</div><div class="mid">${kindEs}</div><p class="sub">${kindEn} Artista, ven al frente.</p>`,
+        `<button class="btn primary" type="button" data-act="peek">Ver palabra secreta ${kb('Espacio')}</button>`);
+    } else if (s.phase === 'heads') {
+      paint(`<div class="big">¡Cabezas abajo!</div><div class="mid">Heads down! Solo el artista mira.</div><div class="count" id="count">3</div>`,
+        `<button class="btn primary" type="button" data-act="show">Mostrar ya ${kb('Espacio')}</button>`, 'dark');
+    } else if (s.phase === 'peek') {
+      const w = s.lang === 'en' ? s.item.en : s.item.es;
+      paint(`<div class="label">Palabra secreta · solo el artista</div><div class="big">${esc(w)}</div>${s.lang === 'en' ? '<p class="sub">La clase tiene que decirla en español.</p>' : ''}`,
+        `<button class="btn primary" type="button" data-act="go">${s.started ? 'Seguir' : '¡Empezar!'} ${kb('Espacio')}</button><button class="btn" type="button" data-act="pass">Otra palabra ${kb('P')}</button>`, 'dark');
+    } else if (s.phase === 'play') {
+      paint(`<div class="big" aria-hidden="true">?</div><div class="mid">${kindEs}</div><p class="sub">¡Grita la respuesta en español! Shout it out in Spanish.</p>`,
+        `<div class="lbl">¿Quién adivinó?</div>${awardBtns()}<div class="lbl">Más</div><button class="btn" type="button" data-act="peek">Ver otra vez</button><button class="btn" type="button" data-act="pass">Pasar palabra ${kb('P')}</button>`);
+    } else if (s.phase === 'reveal') {
+      const who = s.winner != null ? `<div class="teamchip" style="${tStyle(s.winner)};font-size:clamp(26px,3vw,44px)">+1 ${esc(D.teams[s.winner].name)}</div>` : `<div class="label">¡Se acabó el tiempo!</div>`;
+      paint(`${who}<div class="big ans">${esc(s.item.es)}</div><div class="mid">${esc(s.item.en)}</div>`,
+        `<button class="btn primary" type="button" data-act="next">Siguiente turno ${kb('Espacio')}</button>`);
+    }
+  },
+  headsDown() {
+    const s = this.s; s.phase = 'heads'; Timer.pause(); this.draw();
+    let n = 3; clearInterval(this.cd);
+    this.cd = setInterval(() => { n--; const c = $('#count'); if (n <= 0) { clearInterval(this.cd); this.act('show'); } else if (c) { c.textContent = n; sfx.pop(); } }, 1000);
+  },
+  act(a, el) {
+    const s = this.s;
+    if (a === 'peek') { if (!s.item) s.item = this.deck.next(); this.headsDown(); }
+    else if (a === 'show') { clearInterval(this.cd); if (s.phase === 'heads') { s.phase = 'peek'; this.draw(); } }
+    else if (a === 'go') {
+      s.phase = 'play'; this.draw();
+      if (!s.started) { s.started = true; Timer.set(s.secs, () => { s.winner = null; s.phase = 'reveal'; this.draw(); }); }
+      Timer.start();
+    }
+    else if (a === 'pass') { s.item = this.deck.next(); this.headsDown(); }
+    else if (a === 'award') { const i = +el.dataset.i; addPts(i, 1); Timer.stop(); s.winner = i; s.phase = 'reveal'; this.draw(); }
+    else if (a === 'next') { s.turn++; s.item = null; s.started = false; s.kind = this.kind(); Timer.clear(); s.phase = 'ready'; this.draw(); }
+  },
+  key(k) {
+    const p = this.s.phase;
+    if (k === ' ') this.act({ ready: 'peek', heads: 'show', peek: 'go', reveal: 'next' }[p]);
+    else if (k === 'p' && (p === 'play' || p === 'peek')) this.act('pass');
+  },
+  award(i) { if (this.s.phase === 'play') { this.act('award', { dataset: { i } }); return true; } },
+  leave() { clearInterval(this.cd); if (this.s.phase === 'heads') this.s.phase = 'peek'; }
+};
+
+/* Relámpago */
+G.relampago = {
+  meta: { title: 'Relámpago', en: 'Lightning Vocab', color: 'oro', ink: '#1D1838' },
+  s: null,
+  init() {
+    if (!this.s) this.s = { dir: 'en-es', cats: D.vocab.map(c => c.id), secs: 10, n: 0 };
+    const s = this.s; s.phase = s.item ? 'reveal' : 'start';
+    this.deck = Deck(() => vocabFrom(s.cats));
+    return shell(this,
+      opt('Dirección', radios('dir', [['en-es', 'Inglés → Español'], ['es-en', 'Español → Inglés'], ['mix', 'Mezcla']], s.dir)) +
+      opt('Tiempo por tarjeta', radios('secs', [[0, 'Sin reloj'], [5, '5 s'], [10, '10 s'], [15, '15 s']], s.secs)) +
+      opt('Categorías', catChecks('cats', s.cats)),
+      `${kb('Espacio')} revelar / siguiente · ${kb('1')}–${kb('6')} punto al equipo · ${kb('T')} pausar el reloj`);
+  },
+  opts(o) { const s = this.s; s.dir = o.dir; s.secs = +o.secs; s.cats = o.cats; this.deck.reset(); },
+  draw() {
+    const s = this.s;
+    if (s.phase === 'start') {
+      paint(`<div class="big">¡Relámpago!</div><div class="mid">Aparece una palabra. ¡Levanta la mano y dila primero!</div><p class="sub">A word pops up. First hand up gets to answer. La maestra da el punto.</p>`,
+        `<button class="btn primary" type="button" data-act="next">Empezar ${kb('Espacio')}</button>`);
+      return;
+    }
+    const toEs = s.d === 'en-es', q = toEs ? s.item.en : s.item.es, a = toEs ? s.item.es : s.item.en;
+    const lab = `<div class="label">Tarjeta ${s.n} · ${toEs ? '¿Cómo se dice en español?' : '¿Qué significa en inglés?'}</div>`;
+    if (s.phase === 'ask') {
+      paint(`${lab}<div class="big">${esc(q)}</div><p class="sub">¡Manos arriba!</p>`,
+        `<button class="btn primary" type="button" data-act="reveal">Revelar ${kb('Espacio')}</button><button class="btn" type="button" data-act="next">Saltar ${kb('N')}</button>`);
+    } else {
+      paint(`${lab}<div class="mid">${esc(q)}</div><div class="big ans">${esc(a)}</div>`,
+        `<div class="lbl">¿Quién lo dijo?</div>${awardBtns()}<button class="btn primary" type="button" data-act="next">Siguiente ${kb('Espacio')}</button>`);
+    }
+  },
+  act(a, el) {
+    const s = this.s;
+    if (a === 'next') {
+      s.item = this.deck.next(); s.n++; s.d = s.dir === 'mix' ? pick(['en-es', 'es-en']) : s.dir; s.phase = 'ask'; this.draw();
+      if (s.secs > 0) { Timer.set(s.secs, () => { if (s.phase === 'ask') { s.phase = 'reveal'; this.draw(); } }); Timer.start(); } else Timer.clear();
+    } else if (a === 'reveal') { Timer.stop(); s.phase = 'reveal'; this.draw(); }
+    else if (a === 'award') { addPts(+el.dataset.i, 1); }
+  },
+  key(k) { const p = this.s.phase; if (k === ' ') this.act(p === 'ask' ? 'reveal' : 'next'); else if (k === 'n') this.act('next'); }
+};
+
+/* Conjugación */
+G.conjugar = {
+  meta: { title: 'Conjugación', en: 'Verb Race', color: 'azul', ink: '#FFFFFF' },
+  s: null,
+  init() {
+    if (!this.s) this.s = { tenses: ['pres'], group: 'all', secs: 15, n: 0 };
+    const s = this.s; s.phase = s.q ? 'reveal' : 'start';
+    this.deck = Deck(() => this.pool());
+    return shell(this,
+      opt('Tiempos', checks('tenses', Object.entries(TENSES).map(([k, v]) => [k, v.es]), s.tenses)) +
+      opt('Verbos', radios('group', [['all', 'Todos'], ['reg', 'Solo regulares'], ['irr', 'Irregulares y cambios de raíz']], s.group)) +
+      opt('Tiempo por verbo', radios('secs', [[0, 'Sin reloj'], [10, '10 s'], [15, '15 s'], [30, '30 s']], s.secs)),
+      `${kb('Espacio')} revelar / siguiente · ${kb('1')}–${kb('6')} punto al equipo (pueden ganar varios) · ${kb('T')} pausar el reloj`);
+  },
+  pool() {
+    const g = this.s.group; let v = allVerbs();
+    if (g === 'reg') v = v.filter(x => !isIrregular(x)); else if (g === 'irr') v = v.filter(isIrregular);
+    return v.length ? v : allVerbs();
+  },
+  opts(o) { const s = this.s; s.tenses = o.tenses.length ? o.tenses : ['pres']; s.group = o.group; s.secs = +o.secs; this.deck.reset(); },
+  make() {
+    const s = this.s, v = this.deck.next(), t = pick(s.tenses);
+    const persons = [0, 1, 2, 3, 5].concat(D.settings.vosotros ? [4] : []), p = pick(persons);
+    return { v, t, p, subj: pick(SUBJECTS[p]) };
+  },
+  draw() {
+    const s = this.s;
+    if (s.phase === 'start') {
+      paint(`<div class="big">¡A conjugar!</div><div class="mid">Escribe el verbo en tu pizarra. ¡Arriba cuando estés listo!</div><p class="sub">Every team writes the answer on a whiteboard and holds it up. Every correct board gets a point.</p>`,
+        `<button class="btn primary" type="button" data-act="next">Empezar ${kb('Espacio')}</button>`);
+      return;
+    }
+    const { v, t, p, subj } = s.q, form = conjugate(v, t, p);
+    const isPronoun = subj.toLowerCase() === PRONOUN_HINT[p].split(' ')[0] || ['él', 'ella', 'usted', 'ellos', 'ellas', 'ustedes'].includes(subj.toLowerCase());
+    const head = `<span class="badge">${TENSES[t].es}</span>`;
+    const verbLine = `<div class="mid">(${esc(v.inf)}) <span style="color:var(--ink-2);font-weight:400">· ${esc(v.en)}</span></div>`;
+    const hint = isPronoun ? '' : `<p class="sub">${esc(subj)} = ${PRONOUN_HINT[p]}</p>`;
+    if (s.phase === 'ask') {
+      paint(`${head}<div class="big sm">${esc(subj)} <span class="blank"></span></div>${verbLine}${hint}`,
+        `<button class="btn primary" type="button" data-act="reveal">Revelar ${kb('Espacio')}</button><button class="btn" type="button" data-act="next">Saltar ${kb('N')}</button>`);
+    } else {
+      const persons = D.settings.vosotros ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 5];
+      const table = `<table class="ctable">${persons.map(i => `<tr class="${i === p ? 'hit' : ''}"><td>${PRONOUNS[i]}</td><td>${esc(conjugate(v, t, i))}</td></tr>`).join('')}</table>`;
+      paint(`${head}<div class="big sm">${esc(subj)} <span class="ans">${esc(form)}</span></div>${verbLine}${table}`,
+        `<div class="lbl">¿Quién lo tiene bien?</div>${awardBtns()}<button class="btn primary" type="button" data-act="next">Siguiente ${kb('Espacio')}</button>`);
+    }
+  },
+  act(a, el) {
+    const s = this.s;
+    if (a === 'next') {
+      s.q = this.make(); s.n++; s.phase = 'ask'; this.draw();
+      if (s.secs > 0) { Timer.set(s.secs, () => { if (s.phase === 'ask') { s.phase = 'reveal'; this.draw(); } }); Timer.start(); } else Timer.clear();
+    } else if (a === 'reveal') { Timer.stop(); s.phase = 'reveal'; this.draw(); }
+    else if (a === 'award') addPts(+el.dataset.i, 1);
+  },
+  key(k) { const p = this.s.phase; if (k === ' ') this.act(p === 'ask' ? 'reveal' : 'next'); else if (k === 'n') this.act('next'); }
+};
+
+/* No Lo Digas */
+G.nolodigas = {
+  meta: { title: 'No Lo Digas', en: "Don't Say It", color: 'morado', ink: '#FFFFFF' },
+  s: null,
+  init() {
+    if (!this.s) this.s = { secs: 60, penalty: 'si', turn: 0 };
+    const s = this.s; s.phase = 'ready'; s.pts = 0; Timer.clear();
+    this.deck = Deck(() => { const t = parseTaboo(D.taboo); return t.length ? t : [{ w: 'hola', ban: [] }]; });
+    return shell(this,
+      opt('Tiempo por ronda', radios('secs', [[45, '45 s'], [60, '60 s'], [90, '90 s']], s.secs)) +
+      opt('Si dice una palabra prohibida', radios('penalty', [['si', 'Pierde un punto'], ['no', 'Solo pasa']], s.penalty)),
+      `${kb('Espacio')} ¡correcto! · ${kb('P')} pasar · ${kb('X')} ¡la dijo! · ${kb('T')} pausar el reloj`);
+  },
+  opts(o) { this.s.secs = +o.secs; this.s.penalty = o.penalty; },
+  draw() {
+    const s = this.s, ti = s.turn % D.teams.length, t = D.teams[ti];
+    if (s.phase === 'ready') {
+      paint(`<div class="label">Turno de</div><div class="teamchip" style="${tStyle(ti)}">${esc(t.name)}</div><div class="mid">Una persona describe en español. Su equipo, ¡de espaldas a la pantalla!</div><p class="sub">The other teams watch the screen and shout if a forbidden word slips out.</p>`,
+        `<button class="btn primary" type="button" data-act="start">Empezar ronda ${kb('Espacio')}</button>`);
+    } else if (s.phase === 'play') {
+      paint(`<div class="label">${esc(t.name)} · ${s.pts} ${s.pts === 1 ? 'punto' : 'puntos'} esta ronda</div><div class="big sm">${esc(s.item.w)}</div><div class="label">No digas</div><div class="ban">${s.item.ban.map(b => `<span>${esc(b)}</span>`).join('')}</div>`,
+        `<button class="btn primary" type="button" data-act="ok">¡Correcto! ${kb('Espacio')}</button><button class="btn" type="button" data-act="pass">Pasar ${kb('P')}</button><button class="btn warn" type="button" data-act="buzz">¡La dijo! ${kb('X')}</button>`);
+    } else {
+      paint(`<div class="label">¡Se acabó la ronda!</div><div class="teamchip" style="${tStyle(ti)}">${esc(t.name)}</div><div class="big ans">+${s.pts}</div><p class="sub">${s.pts === 1 ? 'punto' : 'puntos'} esta ronda</p>`,
+        `<button class="btn primary" type="button" data-act="nextteam">Siguiente equipo ${kb('Espacio')}</button>`);
+    }
+  },
+  act(a) {
+    const s = this.s, ti = s.turn % D.teams.length;
+    if (a === 'start') { s.pts = 0; s.item = this.deck.next(); s.phase = 'play'; this.draw(); Timer.set(s.secs, () => { s.phase = 'done'; this.draw(); }); Timer.start(); }
+    else if (s.phase === 'play' && a === 'ok') { addPts(ti, 1); s.pts++; s.item = this.deck.next(); this.draw(); }
+    else if (s.phase === 'play' && a === 'pass') { sfx.pop(); s.item = this.deck.next(); this.draw(); }
+    else if (s.phase === 'play' && a === 'buzz') { if (s.penalty === 'si') { addPts(ti, -1); s.pts--; } else sfx.bad(); s.item = this.deck.next(); this.draw(); }
+    else if (a === 'nextteam') { s.turn++; s.phase = 'ready'; Timer.clear(); this.draw(); }
+  },
+  key(k) {
+    const p = this.s.phase;
+    if (k === ' ') this.act({ ready: 'start', play: 'ok', done: 'nextteam' }[p]);
+    else if (k === 'p') this.act('pass'); else if (k === 'x') this.act('buzz');
+  }
+};
+
+/* Escritura */
+const CRIT = [
+  { k: 'gram', es: 'Gramática', en: 'Grammar', max: 3 },
+  { k: 'voc', es: 'Vocabulario', en: 'Vocabulary', max: 3 },
+  { k: 'req', es: 'Palabras requeridas', en: 'Used the required words', max: 2 },
+  { k: 'cre', es: 'Creatividad', en: 'Creativity', max: 2 }
+];
+function wordDiff(bad, good) {
+  const norm = w => w.toLowerCase().replace(/[¿?¡!.,;:"]/g, '');
+  const pool = bad.split(/\s+/).map(norm);
+  return good.split(/\s+/).map(w => { const i = pool.indexOf(norm(w)); if (i >= 0) { pool.splice(i, 1); return esc(w); } return `<mark>${esc(w)}</mark>`; }).join(' ');
+}
+G.escritura = {
+  meta: { title: 'Escritura', en: 'Writing Challenge', color: 'turq', ink: '#FFFFFF' },
+  s: null,
+  init() {
+    if (!this.s) this.s = { mode: 'escribir', wsecs: 300, csecs: 30 };
+    const s = this.s; s.phase = 'start'; s.grades = {};
+    this.pdeck = Deck(() => { const p = parsePrompts(D.prompts); return p.length ? p : [{ text: 'Describe tu día.', words: [], tense: '' }]; });
+    this.cdeck = Deck(() => { const c = parseCorrige(D.corrige); return c.length ? c : [{ bad: 'Yo es estudiante.', good: 'Yo soy estudiante.' }]; });
+    return shell(this,
+      opt('Modo', radios('mode', [['escribir', 'Escribir (la maestra califica)'], ['corrige', 'Corrige el error']], s.mode)) +
+      opt('Tiempo para escribir', radios('wsecs', [[180, '3 min'], [300, '5 min'], [480, '8 min'], [600, '10 min']], s.wsecs)) +
+      opt('Tiempo para corregir', radios('csecs', [[0, 'Sin reloj'], [20, '20 s'], [30, '30 s'], [45, '45 s']], s.csecs)),
+      `${kb('Espacio')} siguiente paso · ${kb('T')} pausar el reloj · ${kb('1')}–${kb('6')} punto al equipo`);
+  },
+  opts(o) { const s = this.s, changed = o.mode !== s.mode; s.mode = o.mode; s.wsecs = +o.wsecs; s.csecs = +o.csecs; if (changed) { s.phase = 'start'; Timer.clear(); this.draw(); } },
+  draw() {
+    const s = this.s;
+    if (s.mode === 'corrige') return this.drawC();
+    if (s.phase === 'start') {
+      paint(`<div class="big">Escritura</div><div class="mid">Cada equipo escribe en una hoja o pizarra. La maestra califica.</div><p class="sub">Each team writes together. When time is up, teams read aloud and the teacher scores them out of 10.</p>`,
+        `<button class="btn primary" type="button" data-act="newp">Ver instrucción ${kb('Espacio')}</button>`);
+    } else if (s.phase === 'prompt' || s.phase === 'write') {
+      const p = s.p;
+      paint(`${p.tense ? `<span class="badge">${esc(p.tense)}</span>` : ''}<div class="mid" style="font-size:clamp(28px,3.6vw,54px);max-width:24ch">${esc(p.text)}</div>${p.words.length ? `<div class="label">Usa estas palabras</div><div class="chips">${p.words.map(w => `<span>${esc(w)}</span>`).join('')}</div>` : ''}`,
+        s.phase === 'prompt'
+          ? `<button class="btn primary" type="button" data-act="write">Empezar a escribir ${kb('Espacio')}</button><button class="btn" type="button" data-act="newp">Otra instrucción ${kb('N')}</button>`
+          : `<button class="btn primary" type="button" data-act="grade">Calificar ${kb('Espacio')}</button><button class="btn" type="button" data-act="newp">Otra instrucción ${kb('N')}</button>`);
+    } else if (s.phase === 'grade') {
+      const rows = D.teams.map((t, i) => {
+        const g = s.grades[i] || {}, tot = CRIT.reduce((a, c) => a + (g[c.k] || 0), 0);
+        return `<tr><td><span class="tn" style="${tStyle(i)}">${esc(t.name)}</span></td>${CRIT.map(c => `<td><span class="seg">${Array.from({ length: c.max + 1 }, (_, n) => `<button type="button" data-act="g" data-g="${i}:${c.k}:${n}" aria-pressed="${(g[c.k] || 0) === n}" aria-label="${c.es} ${n}">${n}</button>`).join('')}</span></td>`).join('')}<td class="tot">${tot}</td></tr>`;
+      }).join('');
+      paint(`<div class="label">Calificar · ${esc(s.p.text)}</div><div class="rub"><table><thead><tr><th>Equipo</th>${CRIT.map(c => `<th>${c.es} <small>${c.en} · 0–${c.max}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+        `<button class="btn primary" type="button" data-act="apply">Sumar al marcador</button><button class="btn" type="button" data-act="back">Volver a la instrucción</button>`, 'top');
+    }
+  },
+  drawC() {
+    const s = this.s;
+    if (s.phase === 'start') {
+      paint(`<div class="big">Corrige el error</div><div class="mid">Cada oración tiene un error. ¡Escríbela bien en tu pizarra!</div><p class="sub">Every sentence has one mistake. Teams fix it on their whiteboards. Every correct board gets a point.</p>`,
+        `<button class="btn primary" type="button" data-act="nextc">Empezar ${kb('Espacio')}</button>`);
+    } else if (s.phase === 'ask') {
+      paint(`<div class="label">Encuentra el error</div><div class="big sm">${esc(s.c.bad)}</div>`,
+        `<button class="btn primary" type="button" data-act="revealc">Revelar ${kb('Espacio')}</button><button class="btn" type="button" data-act="nextc">Saltar ${kb('N')}</button>`);
+    } else {
+      paint(`<div class="mid wrong">${esc(s.c.bad)}</div><div class="big sm">${wordDiff(s.c.bad, s.c.good)}</div>`,
+        `<div class="lbl">¿Quién lo tiene bien?</div>${awardBtns()}<button class="btn primary" type="button" data-act="nextc">Siguiente ${kb('Espacio')}</button>`);
+    }
+  },
+  act(a, el) {
+    const s = this.s;
+    if (a === 'newp') { s.p = this.pdeck.next(); s.grades = {}; s.phase = 'prompt'; Timer.set(s.wsecs); this.draw(); }
+    else if (a === 'write') { s.phase = 'write'; this.draw(); Timer.start(); }
+    else if (a === 'grade') { Timer.stop(); s.phase = 'grade'; this.draw(); }
+    else if (a === 'back') { s.phase = 'write'; this.draw(); }
+    else if (a === 'g') { const [i, k, n] = el.dataset.g.split(':'); (s.grades[i] = s.grades[i] || {})[k] = +n; sfx.pop(); this.draw(); }
+    else if (a === 'apply') {
+      let any = false;
+      D.teams.forEach((t, i) => { const g = s.grades[i] || {}, tot = CRIT.reduce((a, c) => a + (g[c.k] || 0), 0); if (tot) { addPts(i, tot, true); any = true; } });
+      if (any) { sfx.ok(); toast('Puntos sumados al marcador'); } else toast('Primero elige una calificación');
+      if (any) { s.p = this.pdeck.next(); s.grades = {}; s.phase = 'prompt'; Timer.set(s.wsecs); this.draw(); }
+    }
+    else if (a === 'nextc') { s.c = this.cdeck.next(); s.phase = 'ask'; this.draw(); if (s.csecs > 0) { Timer.set(s.csecs, () => { if (s.phase === 'ask') { s.phase = 'reveal'; this.draw(); } }); Timer.start(); } else Timer.clear(); }
+    else if (a === 'revealc') { Timer.stop(); s.phase = 'reveal'; this.draw(); }
+    else if (a === 'award') addPts(+el.dataset.i, 1);
+  },
+  key(k) {
+    const s = this.s, p = s.phase;
+    if (s.mode === 'corrige') { if (k === ' ') this.act(p === 'ask' ? 'revealc' : 'nextc'); else if (k === 'n') this.act('nextc'); return; }
+    if (k === ' ') this.act({ start: 'newp', prompt: 'write', write: 'grade' }[p]);
+    else if (k === 'n' && (p === 'prompt' || p === 'write')) this.act('newp');
+  }
+};
+
+/* ---------- Home ---------- */
+const ICONS = {
+  dibujo: '<path d="M9 39l3-10L33 8l7 7-21 21z"/><path d="M29 12l7 7"/><path d="M6 44h36"/>',
+  relampago: '<path d="M27 4L10 27h13l-4 17 19-25H25z"/>',
+  conjugar: '<path d="M6 11h20M6 23h28M6 35h16"/><path d="M33 29l8 6-8 6"/>',
+  nolodigas: '<path d="M7 9h34v24H23l-9 8v-8H7z"/><path d="M15 15l18 12"/>',
+  escritura: '<path d="M12 4h18l8 8v32H12z"/><path d="M30 4v8h8M18 22h14M18 29h14M18 36h9"/>',
+  equipos: '<circle cx="17" cy="16" r="6"/><circle cx="33" cy="18" r="5"/><path d="M6 40c0-7 5-12 11-12s11 5 11 12M28 40c0-6 2-10 6-10s8 4 8 10"/>'
+};
+const TILES = [
+  ['dibujo', 'rosa', 'Dibujo y Mímica', 'Pictionary & Charades', 'Un estudiante dibuja o actúa la palabra secreta. La clase grita la respuesta en español.', ['Pizarra', 'Actuar']],
+  ['relampago', 'oro', 'Relámpago', 'Lightning Vocab', 'Aparece una palabra. La primera mano arriba la traduce y gana el punto.', ['Manos arriba', 'Rápido']],
+  ['conjugar', 'azul', 'Conjugación', 'Verb Race', 'Sujeto + verbo + tiempo. Cada equipo escribe la forma correcta en su pizarra.', ['Pizarras', '4 tiempos']],
+  ['nolodigas', 'morado', 'No Lo Digas', "Don't Say It", 'Describe la palabra en español sin decir las palabras prohibidas.', ['Por turnos', 'Hablar']],
+  ['escritura', 'turq', 'Escritura', 'Writing Challenge', 'Los equipos escriben oraciones y la maestra califica. También: Corrige el error.', ['En equipos', 'Calificado']],
+  ['equipos', 'lima', 'Equipos y marcador', 'Teams & Scores', 'Nombra los equipos y empieza el marcador en cero antes de jugar.', ['Hasta 6 equipos']]
+];
+function homeView() {
+  const st = D.settings;
+  return `<section class="hero"><div class="eyebrow">Juegos para el proyector · Projector games</div>
+  <h1>${esc(st.className || 'Clase de Español')}${st.teacher ? `<br><em>con ${esc(st.teacher)}</em>` : ''}</h1>
+  <p>Una pantalla, toda la clase. Nadie necesita teléfono: se juega con la voz, las manos y las pizarras.</p>
+  <p class="dedic">Hecho para Loyda con cariño. ¡Feliz Navidad!</p></section>
+  <div class="tiles">${TILES.map(([id, c, t, en, d, tags]) => `<a class="tile" href="#${id}" style="--gc:var(--${c})"><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg><h2>${t}</h2><span class="en">${en}</span><p>${d}</p><span class="tags">${tags.map(x => `<span class="tag">${x}</span>`).join('')}</span></a>`).join('')}</div>`;
+}
+
+/* ---------- Teams ---------- */
+let confirmReset = false;
+function teamsView() {
+  return `<div class="panel" style="max-width:780px">
+  <h2>Equipos</h2><p class="help">Elige cuántos equipos hay y sus nombres. Los puntos se guardan en esta computadora hasta que los pongas en cero.</p>
+  <div class="opt"><b>Número de equipos</b>${[2, 3, 4, 5, 6].map(n => `<label class="pill" style="--gc:var(--lima);--gink:#fff"><input type="radio" name="nteams" value="${n}" ${D.teams.length === n ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+  <div class="teamrows">${D.teams.map((t, i) => `<div class="teamrow" style="${tStyle(i)}"><span class="sw"></span><input type="text" id="tn${i}" data-tname="${i}" value="${esc(t.name)}" aria-label="Nombre del equipo ${i + 1}"><span class="tscore" style="border:2px solid var(--ink)">${t.score}</span></div>`).join('')}</div>
+  <div class="btnrow"><button class="btn" type="button" data-tact="fun">Nombres divertidos</button>
+  <button class="btn ${confirmReset ? 'danger' : 'warn'}" type="button" data-tact="reset">${confirmReset ? '¿Seguro? Poner todo en cero' : 'Poner puntos en cero'}</button>
+  <a class="btn primary" style="--gc:var(--lima);--gink:#fff;text-decoration:none" href="#inicio">Listo, a jugar</a></div></div>`;
+}
+
+/* ---------- Editor ---------- */
+let edTab = 'vocab', delCat = null, confirmRestore = false;
+const ED_TABS = [['vocab', 'Vocabulario'], ['taboo', 'No Lo Digas'], ['prompts', 'Escritura'], ['corrige', 'Corrige el error'], ['verbos', 'Verbos'], ['ajustes', 'Ajustes'], ['respaldo', 'Respaldo']];
+function editView() {
+  const tabs = `<div class="tabs" role="tablist">${ED_TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${edTab === k}" data-edtab="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  const area = (key, help, ex) => `<div class="panel"><p class="help">${help}</p><p class="help">Ejemplo: <b>${esc(ex)}</b></p><textarea id="ta-${key}" data-field="${key}" spellcheck="false">${esc(D[key])}</textarea><span class="count2" id="cnt-${key}"></span></div>`;
+  if (edTab === 'vocab') {
+    body = `<p class="help">Una palabra por línea: <b>español = english</b>. Los cambios se guardan solos. Cada juego te deja elegir qué categorías usar.</p>
+    <div class="cats" style="margin-top:14px">${D.vocab.map(c => `<div class="cat"><div class="row"><input type="text" id="cn-${c.id}" data-catname="${c.id}" value="${esc(c.name)}" aria-label="Nombre de la categoría"><button class="btn small ${delCat === c.id ? 'danger' : 'warn'}" type="button" data-delcat="${c.id}">${delCat === c.id ? '¿Seguro? Borrar' : 'Borrar'}</button></div><textarea id="ct-${c.id}" data-cattext="${c.id}" spellcheck="false">${esc(c.text)}</textarea><span class="count2" id="cc-${c.id}">${parseVocab(c.text).length} palabras</span></div>`).join('')}</div>
+    <div class="btnrow" style="margin-top:16px"><button class="btn primary" style="--gc:var(--rosa);--gink:#fff" type="button" data-edact="addcat">Nueva categoría</button></div>`;
+  } else if (edTab === 'taboo') body = area('taboo', 'Una tarjeta por línea: la palabra, dos puntos, y las palabras prohibidas separadas por comas.', 'la playa: el agua, la arena, el sol, nadar');
+  else if (edTab === 'prompts') body = area('prompts', 'Una instrucción por línea. Separa con <b>|</b>: instrucción | palabras requeridas | tiempo verbal. Las últimas dos partes son opcionales.', '¿Qué hiciste ayer? | fui, comí, después | Pretérito');
+  else if (edTab === 'corrige') body = area('corrige', 'Una oración por línea: la oración con el error, luego <b>=&gt;</b>, luego la oración correcta.', 'Yo es estudiante. => Yo soy estudiante.');
+  else if (edTab === 'verbos') {
+    body = `<div class="panel"><h2>Verbos incluidos</h2><p class="help">Quita la marca de los verbos que tu clase todavía no ha estudiado.</p>
+    <div class="vgrid">${VERBS.map(v => `<label><input type="checkbox" data-verb="${v.inf}" ${D.verbsOff.includes(v.inf) ? '' : 'checked'}> <span><b>${v.inf}</b> <small>${esc(v.en)}</small></span></label>`).join('')}</div></div>
+    <div class="panel" style="margin-top:18px"><h2>Tus verbos</h2><p class="help">Agrega verbos regulares, uno por línea: <b>infinitivo = english</b>. Si tiene cambio de raíz, escribe (ie), (ue), (i) o (u) al final. Los verbos muy irregulares ya están en la lista de arriba.</p><p class="help">Ejemplo: <b>cerrar = to close (ie)</b></p><textarea id="ta-customVerbs" data-field="customVerbs" spellcheck="false" style="min-height:160px">${esc(D.customVerbs)}</textarea><span class="count2" id="cnt-customVerbs"></span></div>`;
+  } else if (edTab === 'ajustes') {
+    const st = D.settings;
+    body = `<div class="panel" style="max-width:720px">
+    <div class="field"><label for="set-class">Nombre de la clase (aparece en la portada)</label><input type="text" id="set-class" data-set="className" value="${esc(st.className)}"></div>
+    <div class="field"><label for="set-teacher">Nombre de la maestra (opcional)</label><input type="text" id="set-teacher" data-set="teacher" value="${esc(st.teacher)}" placeholder="la Sra. Silva"></div>
+    <label class="pill" style="--gc:var(--azul);--gink:#fff;justify-self:start"><input type="checkbox" id="set-vos" data-setb="vosotros" ${st.vosotros ? 'checked' : ''}> Incluir <b>vosotros</b> en Conjugación</label>
+    <label class="pill" style="--gc:var(--azul);--gink:#fff;justify-self:start"><input type="checkbox" id="set-sound" data-setb="sound" ${st.sound ? 'checked' : ''}> Sonidos (reloj y puntos)</label></div>`;
+  } else if (edTab === 'respaldo') {
+    body = `<div class="panel" style="max-width:900px"><h2>Guardar una copia</h2><p class="help">Todo se guarda en este navegador. Para usarlo en otra computadora, copia este texto, guárdalo en un correo o documento, y pégalo abajo en la otra computadora.</p>
+    <textarea id="bk-out" readonly style="min-height:140px;font-size:14px">${esc(JSON.stringify(D))}</textarea>
+    <div class="btnrow"><button class="btn" type="button" data-edact="copy">Copiar</button></div>
+    <h2 style="margin-top:10px">Cargar una copia</h2><textarea id="bk-in" style="min-height:120px;font-size:14px" placeholder="Pega aquí el texto copiado"></textarea>
+    <div class="btnrow"><button class="btn" type="button" data-edact="import">Cargar copia</button>
+    <button class="btn ${confirmRestore ? 'danger' : 'warn'}" type="button" data-edact="restore">${confirmRestore ? '¿Seguro? Se borra lo que cambiaste' : 'Volver al contenido original'}</button></div></div>`;
+  }
+  return `<div class="gbar"><a class="back" href="#inicio">‹ Juegos</a><h1 style="--gc:var(--rosa)"><span class="dot"></span>Editar contenido</h1></div>${tabs}<div id="edbody">${body}</div>`;
+}
+function updateCounts() {
+  const c = (id, n, w) => { const el = document.getElementById(id); if (el) el.textContent = `${n} ${w}`; };
+  c('cnt-taboo', parseTaboo(D.taboo).length, 'tarjetas'); c('cnt-prompts', parsePrompts(D.prompts).length, 'instrucciones');
+  c('cnt-corrige', parseCorrige(D.corrige).length, 'oraciones'); c('cnt-customVerbs', parseCustomVerbs(D.customVerbs).length, 'verbos válidos');
+}
+
+/* ---------- Router ---------- */
+let view = null, game = null;
+function route() {
+  const h = (location.hash || '#inicio').slice(1);
+  if (game && game.leave) game.leave();
+  Timer.clear(); game = null;
+  view = G[h] ? h : (['equipos', 'editar'].includes(h) ? h : 'inicio');
+  confirmReset = false; delCat = null; confirmRestore = false;
+  const app = $('#app');
+  if (G[view]) { game = G[view]; app.innerHTML = game.init(); game.draw(); Timer.draw(); }
+  else if (view === 'equipos') app.innerHTML = teamsView();
+  else if (view === 'editar') { app.innerHTML = editView(); updateCounts(); }
+  else app.innerHTML = homeView();
+  renderBoard(!!G[view] || view === 'equipos');
+  document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  window.scrollTo(0, 0);
+}
+function rerender() { const y = window.scrollY; if (view === 'equipos') $('#app').innerHTML = teamsView(); else if (view === 'editar') { $('#app').innerHTML = editView(); updateCounts(); } renderBoard(!!G[view] || view === 'equipos'); window.scrollTo(0, y); }
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, a'); if (!t) return;
+  const d = t.dataset;
+  if (t.id === 'timer') { Timer.toggle(); return; }
+  if (t.id === 'optBtn') { const o = $('#opts'); o.hidden = !o.hidden; t.setAttribute('aria-expanded', !o.hidden); t.textContent = o.hidden ? 'Opciones' : 'Cerrar opciones'; return; }
+  if (t.id === 'fsBtn') { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Usa F11 para pantalla completa')); } catch (err) { toast('Usa F11 para pantalla completa'); } return; }
+  if (d.add != null) { addPts(+d.add, 1); if (view === 'equipos') rerender(); return; }
+  if (d.sub != null) { addPts(+d.sub, -1); if (view === 'equipos') rerender(); return; }
+  if (d.act && game) { game.act(d.act, t); if (t.tagName === 'BUTTON') t.blur(); return; }
+  if (d.tact === 'fun') { const names = shuffle(FUN_NAMES); D.teams.forEach((tm, i) => tm.name = names[i]); save(); rerender(); return; }
+  if (d.tact === 'reset') { if (confirmReset) { D.teams.forEach(tm => tm.score = 0); confirmReset = false; save(); toast('Marcador en cero'); } else confirmReset = true; rerender(); return; }
+  if (d.edtab) { edTab = d.edtab; delCat = null; confirmRestore = false; rerender(); return; }
+  if (d.delcat) { if (delCat === d.delcat) { D.vocab = D.vocab.filter(c => c.id !== d.delcat); delCat = null; save(); } else delCat = d.delcat; rerender(); return; }
+  if (d.edact === 'addcat') { D.vocab.push({ id: 'c' + Date.now().toString(36), name: 'Nueva categoría', text: 'la palabra = the word' }); save(); rerender(); const last = D.vocab[D.vocab.length - 1]; const el = document.getElementById('cn-' + last.id); if (el) { el.focus(); el.select(); } return; }
+  if (d.edact === 'copy') { const ta = $('#bk-out'); const done = () => toast('Copiado'); try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); toast('Presiona Ctrl+C para copiar'); }); } catch (err) { ta.select(); toast('Presiona Ctrl+C para copiar'); } return; }
+  if (d.edact === 'import') {
+    try { const s = JSON.parse($('#bk-in').value); if (!s || !Array.isArray(s.vocab) || !Array.isArray(s.teams)) throw 0; const def = defaults(); D = { ...def, ...s, settings: { ...def.settings, ...(s.settings || {}) } }; save(); toast('Copia cargada'); rerender(); }
+    catch (err) { toast('Ese texto no es una copia válida'); }
+    return;
+  }
+  if (d.edact === 'restore') { if (confirmRestore) { const teams = D.teams, settings = D.settings; D = defaults(); D.teams = teams; D.settings = settings; confirmRestore = false; save(); toast('Contenido original restaurado'); } else confirmRestore = true; rerender(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.closest('#opts') && game) { game.opts(readOpts($('#opts'))); return; }
+  if (t.name === 'nteams') {
+    const n = +t.value; const used = D.teams.map(x => x.name);
+    while (D.teams.length < n) D.teams.push({ name: FUN_NAMES.find(f => !used.includes(f) && !D.teams.some(x => x.name === f)) || 'Equipo ' + (D.teams.length + 1), score: 0 });
+    D.teams.length = n; save(); rerender(); return;
+  }
+  if (t.dataset.verb) { const v = t.dataset.verb; D.verbsOff = D.verbsOff.filter(x => x !== v); if (!t.checked) D.verbsOff.push(v); save(); return; }
+  if (t.dataset.setb) { D.settings[t.dataset.setb] = t.checked; save(); return; }
+});
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.tname != null) { D.teams[+d.tname].name = t.value; save(); renderBoard(true); return; }
+  if (d.catname) { const c = D.vocab.find(x => x.id === d.catname); if (c) c.name = t.value; save(); return; }
+  if (d.cattext) { const c = D.vocab.find(x => x.id === d.cattext); if (c) { c.text = t.value; const el = document.getElementById('cc-' + c.id); if (el) el.textContent = parseVocab(c.text).length + ' palabras'; } save(); return; }
+  if (d.field) { D[d.field] = t.value; save(); updateCounts(); return; }
+  if (d.set) { D.settings[d.set] = t.value; save(); return; }
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (e.key === 'Enter' && tag === 'button') return;
+  const m = e.code && e.code.match(/^Digit([1-6])$/);
+  if (m) {
+    const i = +m[1] - 1; if (i >= D.teams.length) return;
+    e.preventDefault();
+    if (e.shiftKey) addPts(i, -1);
+    else if (!(game.award && game.award(i))) addPts(i, 1);
+    return;
+  }
+  const k = e.key === ' ' || e.key === 'Spacebar' ? ' ' : e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  if (k === 't') { Timer.toggle(); return; }
+  game.key(k);
+});
+
+/* ---------- Boot ---------- */
+(function picado() {
+  const cols = ['var(--rosa)', 'var(--oro)', 'var(--turq)', 'var(--azul)', 'var(--morado)', 'var(--lima)'];
+  $('#picado').innerHTML = Array.from({ length: 30 }, (_, i) => `<span class="flag" style="--fc:${cols[i % cols.length]}"></span>`).join('');
+})();
+try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+window.addEventListener('hashchange', route);
+route();
+
+</script>
+
+</body>
+</html>
